@@ -6862,7 +6862,20 @@ async def api_settings_status():
             "fish_voice_id": bool(env_dict.get("FISH_VOICE_ID", "").strip()),
             "user_name": env_dict.get("USER_NAME", ""),
         },
+        "voice_ready": _voice_ready(env_dict),
     }
+
+
+def _voice_ready(env_dict: dict) -> bool:
+    """A voice exists: a Fish key, or the free edge-tts package."""
+    key = env_dict.get("FISH_API_KEY", "").strip()
+    if key and key != "your-fish-audio-api-key-here":
+        return True
+    try:
+        import edge_tts  # noqa: F401
+        return True
+    except ImportError:
+        return False
 
 @app.get("/api/settings/preferences")
 async def api_get_preferences():

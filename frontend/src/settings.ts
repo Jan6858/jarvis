@@ -18,6 +18,7 @@ interface StatusResponse {
     fish_voice_id: boolean;
     user_name: string;
   };
+  voice_ready?: boolean;
 }
 
 interface PreferencesResponse {
@@ -76,7 +77,7 @@ function buildPanelHTML(): string {
           <h3>API Keys</h3>
 
           <div class="settings-field">
-            <label>Fish Audio API Key</label>
+            <label>Fish Audio API Key (optional: the free voice is used without it)</label>
             <div class="settings-input-row">
               <input type="password" id="input-fish-key" placeholder="Fish Audio key..." />
               <button class="settings-btn" id="btn-test-fish">Test</button>
@@ -189,7 +190,8 @@ async function loadStatus() {
     if (serverDetail) serverDetail.textContent = `port ${status.server_port} | up ${formatUptime(status.uptime_seconds)}`;
 
     // API key status dots
-    setDotStatus("status-fish", status.env_keys_set.fish_audio ? "green" : "red");
+    setDotStatus("status-fish", status.env_keys_set.fish_audio ? "green"
+      : status.voice_ready ? "yellow" : "red");
 
     // System info
     const portEl = document.getElementById("sysinfo-port");
@@ -364,7 +366,7 @@ export async function openSettings() {
   await loadPreferences();
 
   // Check for first-time setup
-  if (status && !status.env_keys_set.fish_audio) {
+  if (status && !status.env_keys_set.fish_audio && status.voice_ready === false) {
     enterSetupMode();
   }
 }
@@ -388,7 +390,7 @@ export function isSettingsOpen(): boolean {
 export async function checkFirstTimeSetup(): Promise<boolean> {
   try {
     const status = await apiGet<StatusResponse>("/api/settings/status");
-    if (!status.env_keys_set.fish_audio) {
+    if (!status.env_keys_set.fish_audio && status.voice_ready === false) {
       openSettings();
       return true;
     }
