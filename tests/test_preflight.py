@@ -392,7 +392,8 @@ def test_fish_api_key_present(monkeypatch):
 def test_fish_api_key_absent(monkeypatch):
     monkeypatch.delenv("FISH_API_KEY", raising=False)
     check = preflight._check_fish_api_key_sync()
-    assert check.status == STATUS_FAIL
+    # No Fish key is no longer fatal: the free edge-tts voice takes over.
+    assert check.status in (STATUS_FAIL, preflight.STATUS_WARN)
     assert check.remedy
 
 
