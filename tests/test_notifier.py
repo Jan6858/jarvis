@@ -189,3 +189,21 @@ async def test_long_text_is_truncated():
     assert sent_message != long_message
     assert sent_title.endswith("…")
     assert sent_message.endswith("…")
+
+
+# ── Windows: a toast, via winplat ───────────────────────────────────────────
+
+def test_notifier_routes_to_toast_on_windows(monkeypatch):
+    import sys
+    import notifier
+    import winplat
+    monkeypatch.setattr(sys, "platform", "win32")
+    seen = {}
+
+    async def fake(t, m, s, timeout):
+        seen.update(t=t, m=m, s=s)
+        return True
+    monkeypatch.setattr(winplat, "notify", fake)
+    monkeypatch.setattr(winplat, "notifications_available", lambda: True)
+    assert asyncio.run(notifier.notify("JARVIS", "x" * 999, subtitle="s"))
+    assert seen["t"] == "JARVIS" and len(seen["m"]) <= notifier._MESSAGE_MAX

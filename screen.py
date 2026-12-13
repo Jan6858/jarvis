@@ -165,6 +165,8 @@ def screen_recording_granted() -> bool | None:
     altogether, this is None and the caller carries on to the blank-frame
     check rather than refusing a capture that would have worked.
     """
+    if sys.platform == "win32":
+        return True              # Windows has no Screen Recording permission
     if sys.platform != "darwin":
         return None
     try:
@@ -286,6 +288,8 @@ async def capture_screen(display: int | None = None) -> Shot:
 
     Call this ONLY on a turn the user drove. See the module docstring.
     """
+    if sys.platform == "win32":
+        return await _capture_screen_windows(display)
     if screen_recording_granted() is False:
         raise ScreenError(_NO_PERMISSION)
 
@@ -386,6 +390,15 @@ async def list_windows() -> list[Window]:
     Raises ScreenError when Accessibility is missing. An empty list would have
     JARVIS say "nothing is open" — a lie with a remedy attached.
     """
+    if sys.platform == "win32":
+        import winplat
+        try:
+            found = await asyncio.wait_for(asyncio.to_thread(winplat.list_windows_sync),
+                                           timeout=WINDOWS_TIMEOUT_SEC)
+        except Exception as e:
+            log.warning(f"list_windows failed: {e}")
+            raise ScreenError("I couldn't read what's open, sir")
+        return [Window(app=a, title=t, frontmost=f) for a, t, f in found[:MAX_WINDOWS]]
     rc, stdout, stderr = await _run("osascript", "-e", _WINDOWS_SCRIPT,
                                     timeout=WINDOWS_TIMEOUT_SEC)
     if rc != 0:
@@ -407,3 +420,28 @@ async def list_windows() -> list[Window]:
         if len(windows) >= MAX_WINDOWS:
             break
     return windows
+
+
+async def _capture_screen_windows(display: int | None) -> Shot:
+    """Windows: GDI through ctypes, downscaled and PNG-encoded in-process.
+
+    Same contract as the macOS path: one display, shrunk to SHOT_MAX_EDGE,
+    never written to disk, and a blank frame is refused rather than described.
+    """
+    import winplat
+    try:
+        png, w, h, sample = await asyncio.wait_for(
+            asyncio.to_thread(winplat.capture_sync, display, SHOT_MAX_EDGE),
+            timeout=CAPTURE_TIMEOUT_SEC)
+    except RuntimeError as e:
+        raise ScreenError(str(e))
+    except Exception as e:
+        log.warning(f"Windows capture failed: {e}")
+        raise ScreenError("I couldn't get a picture of your screen, sir")
+    if len(png) > MAX_SHOT_BYTES:
+        raise ScreenError("that picture came out far too large to send, sir")
+    if _is_blank(sample):
+        raise ScreenError(
+            "your screen came back blank, sir — the screen may be locked, or "
+            "a protected window is covering it")
+    return Shot(png=png, width=w, height=h)

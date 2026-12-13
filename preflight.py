@@ -228,6 +228,9 @@ async def _read_oauth_refresh_expiry(config_dir: Path, timeout: float) -> Option
     keychain entry, or output that doesn't parse the way expected. Callers
     must not treat None as a clean bill of health.
     """
+    if sys.platform == "win32":
+        import winplat
+        return winplat.read_refresh_expiry(config_dir)
     if sys.platform != "darwin" or not shutil.which("security"):
         return None
     service = _keychain_service_name(config_dir)
@@ -356,6 +359,12 @@ async def _check_accessibility(timeout: float = DEFAULT_CHECK_TIMEOUT) -> Check:
     macOS version, this comes back as a WARN (unrecognised error) rather
     than mis-reporting OK, so it fails safe.
     """
+    if sys.platform == "win32":
+        return Check(
+            name="accessibility", status=STATUS_OK,
+            message=("Windows needs no Accessibility grant. Permission prompts are "
+                     "answered by writing to the session's own console input; a session "
+                     "running as Administrator can only be answered if JARVIS is too."))
     if sys.platform != "darwin" or not shutil.which("osascript"):
         return Check(
             name="accessibility",
@@ -417,6 +426,9 @@ def _check_screen_recording_sync() -> Check:
         return Check(name="screen_recording", status=STATUS_WARN,
                      message=f"Could not determine Screen Recording status: {e}")
 
+    if granted is True and sys.platform == "win32":
+        return Check(name="screen_recording", status=STATUS_OK,
+                     message="Windows needs no Screen Recording grant.")
     if granted is True:
         return Check(name="screen_recording", status=STATUS_OK,
                      message="JARVIS has Screen Recording access.")

@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import sys
 from pathlib import Path
 
 SENT = "sent"          # the bytes left over the socket — NOT that the target
@@ -53,6 +54,17 @@ def post_to_session(socket_path: str | None, prompt: str,
                              "message": {"role": "user", "content": prompt.strip()}}))
     payload = ("\n".join(lines) + "\n").encode()
 
+    if sys.platform == "win32" and socket_path.startswith("\\\\.\\pipe\\"):
+        try:
+            with open(socket_path, "r+b", buffering=0) as pipe:
+                pipe.write(payload)
+            return SENT
+        except FileNotFoundError:
+            return NOT_LIVE
+        except OSError:
+            return FAILED
+    if not hasattr(socket, "AF_UNIX"):
+        return NOT_LIVE           # this Python cannot reach a Unix socket at all
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(timeout)
     try:

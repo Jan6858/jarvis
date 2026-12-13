@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +51,9 @@ def pid_alive(pid) -> bool:
         pid = int(pid)
         if pid <= 0:
             return False
+        if sys.platform == "win32":
+            import winplat
+            return winplat.pid_alive(pid)
         os.kill(pid, 0)
     except (OSError, TypeError, ValueError):
         return False

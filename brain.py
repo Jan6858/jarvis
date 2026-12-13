@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import shlex
+import sys
 import shutil
 import time
 from dataclasses import dataclass, field
@@ -25,6 +26,14 @@ import claude_env
 import usage_store
 
 log = logging.getLogger("jarvis.brain")
+
+
+def _claude_argv(path: str) -> list[str]:
+    """shlex on macOS/Linux; Windows paths and .cmd shims need winplat."""
+    if sys.platform == "win32":
+        import winplat
+        return winplat.claude_argv(path)
+    return shlex.split(path)
 
 # The brain runs on the user's Claude subscription — never on an API key. Any of
 # these in the server's environment (they come from .env for Fish/other features)
@@ -742,7 +751,7 @@ class Brain:
 
     def command(self) -> list[str]:
         c = self.config
-        cmd = shlex.split(self._claude) + [
+        cmd = _claude_argv(self._claude) + [
             "-p", "--input-format", "stream-json", "--output-format", "stream-json",
             "--verbose", "--include-partial-messages",
             "--model", c.model, "--effort", c.effort, "--name", "jarvis",

@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import shlex
+import sys
 import shutil
 import time
 from typing import Callable
@@ -24,6 +25,14 @@ import claude_env
 import stream_parser
 
 log = logging.getLogger("jarvis.run_executor")
+
+
+def _claude_argv(path: str) -> list[str]:
+    """shlex on macOS/Linux; Windows paths and .cmd shims need winplat."""
+    if sys.platform == "win32":
+        import winplat
+        return winplat.claude_argv(path)
+    return shlex.split(path)
 
 # Same default and env var as work_mode.py and server.py.
 _SKIP_PERMISSIONS = os.getenv("JARVIS_SKIP_PERMISSIONS", "true").lower() \
@@ -441,7 +450,7 @@ class RunExecutor:
 
     def _command(self, run_id: str, resume_from: str | None,
                 model: str | None = None) -> list[str]:
-        base = shlex.split(self._claude_path)
+        base = _claude_argv(self._claude_path)
         cmd = base + ["-p", "--output-format", "stream-json", "--verbose",
                       "--session-id", run_id]
         if resume_from:

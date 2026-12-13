@@ -10,6 +10,9 @@ import logging
 import os
 import re
 import shutil
+import sys
+
+import winplat
 
 log = logging.getLogger("jarvis.actions")
 
@@ -82,6 +85,8 @@ def applescript_escape(s: str) -> str:
 
 async def open_terminal(command: str = "") -> dict:
     """Open Terminal.app and optionally run a command. Marks it blue for JARVIS."""
+    if sys.platform == "win32":
+        return await winplat.open_terminal(command)
     if command:
         escaped = applescript_escape(command)
         script = (
@@ -125,6 +130,8 @@ async def open_browser(url: str, browser: str = "chrome") -> dict:
     README, so this is a straight line from attacker text to a shell.
     `tests/test_applescript_url_injection.py` runs the payload.
     """
+    if sys.platform == "win32":
+        return await winplat.open_browser(url, browser)
     escaped_url = applescript_escape(url)
 
     if browser.lower() == "firefox":
@@ -166,6 +173,8 @@ async def open_chrome(url: str) -> dict:
 
 async def get_chrome_tab_info() -> dict:
     """Read the current Chrome tab's title and URL via AppleScript."""
+    if sys.platform == "win32":
+        return await winplat.get_chrome_tab_info()
     script = (
         'tell application "Google Chrome"\n'
         "    set tabTitle to title of active tab of front window\n"
@@ -218,6 +227,8 @@ def _vscode_command(path: str) -> list[str] | None:
 
 async def open_in_editor(path: str) -> dict:
     """Open a file or directory in VS Code, else in the system default."""
+    if sys.platform == "win32":
+        return await winplat.open_in_editor(path)
     argv = _vscode_command(path)
     editor = "VS Code"
     if argv is None:

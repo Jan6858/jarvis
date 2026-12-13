@@ -14,8 +14,8 @@ When a user clones this repo and starts Claude Code, help them:
 2. Install Claude Code (`npm install -g @anthropic-ai/claude-code`, 2.1.224 or
    newer) and log in with `claude` — JARVIS's brain runs on your Claude
    subscription, not on an API key
-3. Get a Fish Audio API key from fish.audio (required — there is no fallback
-   voice)
+3. Optional: a Fish Audio API key from fish.audio. Without one JARVIS uses
+   the free edge-tts voice (EDGE_VOICE, default en-GB-RyanNeural)
 4. Install Python dependencies: pip install -r requirements.txt
 5. Install the Playwright browser: python -m playwright install chromium
    (`read_page` / `look_at_page` need it)
@@ -134,6 +134,9 @@ arbitrary LLM and file content, so everything goes through
   and called by nothing; the Haiku-vs-`claude -p` routing it classified for is
   gone. Left in place only because a test pins it
 - `data_paths.py` — Single source of truth for where data is written
+- `winplat.py` — The Windows half of every AppleScript feature (ctypes +
+  built-in PowerShell, no dependencies). Each macOS module checks
+  `sys.platform == "win32"` and hands over to it; Mac paths are unchanged
 
 ## Where the author's own notes live
 This repository ships nothing personal. Research notes, milestone
@@ -160,7 +163,8 @@ JARVIS builds**. It is only this repository's own copies that are gone.
   never spawns it (every test sets this)
 - `JARVIS_MUTE_MIC_DURING_SPEECH` (optional, default false) — fallback if echo
   rejection is not enough with a given microphone
-- `FISH_API_KEY` (required) — Fish Audio TTS
+- `FISH_API_KEY` (optional) — Fish Audio TTS; without it, free edge-tts
+- `JARVIS_TTS` (optional, `auto`|`fish`|`edge`) / `EDGE_VOICE` / `EDGE_RATE`
 - `FISH_VOICE_ID` (optional) — Voice model ID
 - `USER_NAME` (optional) — Your name for JARVIS to use
 - `JARVIS_DATA_DIR` (optional) — Where JARVIS writes everything: the SQLite

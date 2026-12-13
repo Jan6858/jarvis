@@ -37,6 +37,7 @@ import asyncio
 import logging
 import re
 import shutil
+import sys
 from dataclasses import dataclass
 
 log = logging.getLogger("jarvis.dialog")
@@ -154,6 +155,11 @@ def tty_for_pid(pid) -> str | None:
         return None
     if pid <= 0:
         return None
+    if sys.platform == "win32":
+        # Windows has no ttys; the console window the pid is attached to is
+        # the identity instead ("win:<hwnd>"). See winplat's notes.
+        import winplat
+        return winplat.console_for_pid(pid)
     try:
         import subprocess
         out = subprocess.run(["ps", "-o", "tty=", "-p", str(pid)],
@@ -364,6 +370,18 @@ async def answer(pid: int, key: str) -> str:
         tty = await tty_for_pid_async(pid)
         if tty is None:
             return NO_TTY
+        if sys.platform == "win32":
+            import winplat
+            res = await asyncio.to_thread(winplat.send_console_key, pid, tty, normalized)
+            if res == "ok":
+                return SENT
+            if res in ("none", "moved"):
+                log.warning(f"console for pid {pid} was {res} at press time")
+                return NOT_FOUND
+            if res == "denied":
+                return NOT_PERMITTED
+            log.warning(f"console keypress failed: {res!r}")
+            return FAILED
         tab = await find_terminal_tab(tty)
         if tab is None:
             # Another application hosts this tty. Press nothing.

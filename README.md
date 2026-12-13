@@ -138,8 +138,9 @@ stuck is the CLI's own words, not a guess. Fictional sample data.*
 
 ## Requirements
 
-- **macOS.** Terminal control, window listing, screenshots and notifications
-  all go through AppleScript. There is no Linux or Windows path today.
+- **macOS or Windows 10/11.** On a Mac, Terminal control, window listing,
+  screenshots and notifications go through AppleScript; on Windows the same
+  features use built-in Windows APIs (`winplat.py`). See [WINDOWS.md](WINDOWS.md).
 - **Google Chrome.** Not a preference — a constraint. The microphone uses the
   Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`, see
   `frontend/src/voice.ts`), which Firefox has never implemented. There is no
@@ -148,7 +149,8 @@ stuck is the CLI's own words, not a guess. Fictional sample data.*
   @anthropic-ai/claude-code` (2.1.224 or newer), then run `claude` once and
   log in. This is what JARVIS runs on.
 - **Python 3.11+** and **Node.js 18+**.
-- **A Fish Audio API key.** Required; there is no fallback voice.
+- **A voice.** Free by default (Microsoft neural voices via `edge-tts`, no
+  key). A Fish Audio API key is optional and used when set.
 
 ## Setup
 
